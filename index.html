@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#4a2bd6"><title>اعرف واكسب نقاط</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+body{margin:0;background:#f3f1ff;color:#222;min-height:100vh}
+header{background:#4a2bd6;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+main{padding:16px;padding-bottom:80px;max-width:520px;margin:auto}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#4a2bd6;color:#fff;font-size:18px;margin:5px 0}
+button.alt{background:#e8e4ff;color:#4a2bd6}
+button.opt{background:#fff;color:#222;border:2px solid #ddd;text-align:right}
+button.ok{background:#2ecc71!important;color:#fff!important;border-color:#2ecc71}
+button.no{background:#e74c3c!important;color:#fff!important;border-color:#e74c3c}
+.bar{height:8px;background:#ddd;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#f5a623}
+h2{margin:6px 0}.big{font-size:44px;text-align:center}.sm{color:#666;font-size:14px}
+</style></head><body>
+<header><b>اعرف واكسب نقاط 🧠</b><span id="top"></span></header>
+<main id="app"></main>
+<script>
+const Q=[
+["جغرافيا","ما عاصمة مصر؟",["القاهرة","الإسكندرية","أسوان","الجيزة"],0],
+["جغرافيا","ما أطول نهر في العالم؟",["النيل","الأمازون","الفرات","الدانوب"],0],
+["جغرافيا","ما أكبر محيط في العالم؟",["الهادي","الأطلسي","الهندي","المتجمد"],0],
+["جغرافيا","ما عاصمة المغرب؟",["الرباط","الدار البيضاء","تونس","الجزائر"],0],
+["جغرافيا","في أي قارة تقع البرازيل؟",["أمريكا الجنوبية","أفريقيا","آسيا","أوروبا"],0],
+["جغرافيا","ما أكبر دولة عربية مساحة؟",["الجزائر","مصر","السعودية","السودان"],0],
+["جغرافيا","ما عاصمة اليابان؟",["طوكيو","بكين","سيول","أوساكا"],0],
+["جغرافيا","أي بحر يقع شرق مصر؟",["الأحمر","الأسود","الأدرياتيكي","البلطيق"],0],
+["علوم","ما الكوكب الأقرب للشمس؟",["عطارد","الزهرة","المريخ","الأرض"],0],
+["علوم","ما الغاز الذي نتنفسه لنعيش؟",["الأكسجين","النيتروجين","الهيليوم","الهيدروجين"],0],
+["علوم","كم عدد أيام السنة العادية؟",["365","360","366","350"],0],
+["علوم","ما الرمز الكيميائي للماء؟",["H2O","CO2","O2","NaCl"],0],
+["علوم","ما أسرع حيوان بري؟",["الفهد","الأسد","الحصان","النمر"],0],
+["علوم","كم عدد كواكب المجموعة الشمسية؟",["8","9","7","10"],0],
+["علوم","ما أكبر عضو في جسم الإنسان؟",["الجلد","الكبد","القلب","الرئة"],0],
+["تاريخ","من بنى الأهرامات؟",["قدماء المصريين","الرومان","اليونان","الفرس"],0],
+["تاريخ","من هو أول رئيس لمصر؟",["محمد نجيب","جمال عبد الناصر","السادات","مبارك"],0],
+["تاريخ","في أي عام قامت ثورة يوليو؟",["1952","1948","1956","1967"],0],
+["تاريخ","من فتح مصر عام 641م؟",["عمرو بن العاص","خالد بن الوليد","صلاح الدين","طارق بن زياد"],0],
+["تاريخ","من مؤسس مدينة الإسكندرية؟",["الإسكندر الأكبر","قيصر","رمسيس","نابليون"],0],
+["رياضة","كم لاعب في فريق كرة القدم داخل الملعب؟",["11","10","9","12"],0],
+["رياضة","أي دولة فازت بكأس العالم 2022؟",["الأرجنتين","فرنسا","البرازيل","المغرب"],0],
+["رياضة","كل كم سنة تقام الألعاب الأولمبية؟",["4","2","3","5"],0],
+["رياضة","من هو الملقب بالملك في كرة القدم؟",["بيليه","ميسي","مارادونا","رونالدو"],0],
+["ثقافة","كم عدد حروف اللغة العربية؟",["28","26","30","24"],0],
+["ثقافة","من مؤلف ثلاثية نجيب محفوظ الشهيرة؟",["نجيب محفوظ","طه حسين","توفيق الحكيم","أحمد شوقي"],0],
+["ثقافة","ما لغة البرازيل الرسمية؟",["البرتغالية","الإسبانية","الإنجليزية","الفرنسية"],0],
+["ثقافة","كم يوم في شهر فبراير في السنة الكبيسة؟",["29","28","30","31"],0],
+["ثقافة","ما اسم أكبر متحف في مصر الجديد قرب الأهرامات؟",["المتحف المصري الكبير","متحف التحرير","متحف المجوهرات","متحف النوبة"],0],
+["تقنية","ما اسم نظام تشغيل هواتف جوجل؟",["أندرويد","iOS","ويندوز","لينكس"],0],
+["تقنية","ما معنى CPU؟",["وحدة المعالجة المركزية","ذاكرة","شاشة","قرص صلب"],0]
+];
+const $=s=>document.querySelector(s),app=$("#app");
+let S=JSON.parse(localStorage.q||'{"pts":0,"best":0,"day":"","daily":0}');
+const save=()=>{localStorage.q=JSON.stringify(S);top()};
+const lvl=()=>Math.floor(S.pts/100)+1;
+function top(){$("#top").textContent="مستوى "+lvl()+" | "+S.pts+" نقطة"}
+function rng(seed){let s=seed>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
+function pick(seed,n=10){const r=rng(seed),a=Q.map((q,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
+function home(){const p=S.pts%100;
+app.innerHTML=`<div class=card><h2>أهلاً 👋</h2><div class=sm>التقدم للمستوى التالي</div><div class=bar><i style="width:${p}%"></i></div></div>
+<div class=card><button onclick="play(Date.now()%100000,'عادي')">▶ العب (10 أسئلة)</button>
+<button class=alt onclick="daily()">📅 تحدي اليوم ${S.day==today()?"✅":""}</button>
+<button class=alt onclick="chal()">🤝 تحدى صاحبك</button>
+<button class=alt onclick="enter()">🔗 عندي كود تحدي</button></div>
+<div class="card sm">لعبة مجانية 100%. مفيش دفع ولا عملات. النقاط للمتعة والترتيب بس. أفضل نتيجة: ${S.best}/10</div>`}
+const today=()=>new Date().toISOString().slice(0,10);
+function daily(){play(+today().replace(/-/g,""),"يومي")}
+function chal(){const seed=Math.floor(Math.random()*90000)+10000;play(seed,"تحدي",seed)}
+function enter(){const c=prompt("اكتب كود التحدي (أرقام)");if(c&&/^\d+$/.test(c))play(+c,"تحدي",+c)}
+function play(seed,mode,code){const ids=pick(seed);let i=0,sc=0;
+function show(){if(i>=ids.length)return end();const q=Q[ids[i]];
+// shuffle options deterministically
+const r=rng(seed+i),o=q[2].map((t,k)=>[t,k]);for(let a=3;a>0;a--){const b=Math.floor(r()*(a+1));[o[a],o[b]]=[o[b],o[a]]}
+app.innerHTML=`<div class=card><div class=sm>${q[0]} • سؤال ${i+1}/10</div><div class=bar><i style="width:${i*10}%"></i></div><h2>${q[1]}</h2>${o.map((x,k)=>`<button class=opt data-k=${x[1]}>${x[0]}</button>`).join("")}</div>`;
+app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const ok=+b.dataset.k==q[3];if(ok)sc++;
+app.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.k==q[3])x.classList.add("ok")});if(!ok)b.classList.add("no");
+setTimeout(()=>{i++;show()},900)})}
+function end(){const gain=sc*10+(mode=="يومي"&&S.day!=today()?20:0);maybeInterstitial();S.pts+=gain;S.best=Math.max(S.best,sc);if(mode=="يومي")S.day=today();save();
+const share=code?`تحداك صاحبك! افتح اللعبة واكتب كود التحدي ${code}. أنا جبت ${sc}/10 هل تقدر تغلبني؟`:"";
+app.innerHTML=`<div class=card><div class=big>${sc>=8?"🏆":sc>=5?"👏":"💪"}</div><h2 style="text-align:center">${sc}/10</h2><p style="text-align:center">+${gain} نقطة</p>
+${code?`<button onclick="navigator.share?navigator.share({text:'${share}'}):prompt('انسخ وابعت لصاحبك','${share}')">📤 ابعت التحدي لصاحبك</button>`:""}
+<button class=alt onclick="home()">الرئيسية</button></div>`}
+show()}
+
+// ---- Ads (AdMob). IDs come from ads.json; defaults are Google TEST ids ----
+let ADS={testing:true,banner:"ca-app-pub-3940256099942544/6300978111",interstitial:"ca-app-pub-3940256099942544/1033173712"};
+const AM=(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob)||null;
+let games=+(localStorage.g||0);
+async function initAds(){
+ try{const r=await fetch("ads.json");ADS=Object.assign(ADS,await r.json())}catch(e){}
+ if(!AM){document.body.insertAdjacentHTML("beforeend",'<div style="position:fixed;bottom:0;left:0;right:0;height:50px;background:#ddd;text-align:center;line-height:50px;color:#777">مساحة الإعلان</div>');return}
+ try{await AM.initialize({});
+  await AM.showBanner({adId:ADS.banner,adSize:"ADAPTIVE_BANNER",position:"BOTTOM_CENTER",margin:0,isTesting:ADS.testing});
+  await AM.prepareInterstitial({adId:ADS.interstitial,isTesting:ADS.testing})}catch(e){}
+}
+async function maybeInterstitial(){games++;localStorage.g=games;
+ if(AM&&games%3==0){try{await AM.showInterstitial();AM.prepareInterstitial({adId:ADS.interstitial,isTesting:ADS.testing})}catch(e){}}}
+initAds();
+top();home();
+</script></body></html>
