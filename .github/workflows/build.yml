@@ -21,6 +21,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html ads.json www/
+          cp firebase-config.json www/ 2>/dev/null || true
       - name: Create Android project
         run: |
           npm install
