@@ -18,6 +18,7 @@ h2{margin:6px 0}.big{font-size:44px;text-align:center}.sm{color:#666;font-size:1
 <header><b>اعرف واكسب نقاط 🧠</b><span id="top"></span></header>
 <main id="app"></main>
 <script>
+window.onerror=function(m){var d=document.getElementById("app");if(d)d.innerHTML="<div class=card>خطأ: "+m+"</div>"};
 const Q=[
 ["جغرافيا","ما عاصمة مصر؟",["القاهرة","الإسكندرية","أسوان","الجيزة"],0],
 ["جغرافيا","ما أطول نهر في العالم؟",["النيل","الأمازون","الفرات","الدانوب"],0],
@@ -53,9 +54,9 @@ const Q=[
 ];
 const $=s=>document.querySelector(s),app=$("#app");
 let S=JSON.parse(localStorage.q||'{"pts":0,"best":0,"day":"","daily":0}');
-const save=()=>{localStorage.q=JSON.stringify(S);top()};
+const save=()=>{localStorage.q=JSON.stringify(S);updTop()};
 const lvl=()=>Math.floor(S.pts/100)+1;
-function top(){$("#top").textContent="مستوى "+lvl()+" | "+S.pts+" نقطة"}
+function updTop(){$("#top").textContent="مستوى "+lvl()+" | "+S.pts+" نقطة"}
 function rng(seed){let s=seed>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
 function pick(seed,n=10){const r=rng(seed),a=Q.map((q,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
 function home(){const p=S.pts%100;
@@ -98,5 +99,5 @@ async function initAds(){
 async function maybeInterstitial(){games++;localStorage.g=games;
  if(AM&&games%3==0){try{await AM.showInterstitial();AM.prepareInterstitial({adId:ADS.interstitial,isTesting:ADS.testing})}catch(e){}}}
 initAds();
-top();home();
+updTop();home();
 </script></body></html>
