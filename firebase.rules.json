@@ -1,0 +1,26 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "seed": { ".write": "auth != null && !data.exists()", ".validate": "newData.isNumber()" },
+        "host": { ".write": "auth != null && !data.exists()", ".validate": "newData.val() === auth.uid" },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            "nick": { ".validate": "newData.isString() && newData.val().length <= 16" },
+            "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+            "$other": { ".validate": "$other === 'nick' || $other === 'score' || $other === 't'" }
+          }
+        },
+        "msgs": {
+          "$id": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.child('uid').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 200 && newData.child('nick').val().length <= 16"
+          }
+        }
+      }
+    },
+    "reports": { "$room": { "$id": { ".write": "auth != null && !data.exists()" } } }
+  }
+}
