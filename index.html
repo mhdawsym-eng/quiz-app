@@ -63,7 +63,7 @@ function home(){const p=S.pts%100;
 app.innerHTML=`<div class=card><h2>أهلاً 👋</h2><div class=sm>التقدم للمستوى التالي</div><div class=bar><i style="width:${p}%"></i></div></div>
 <div class=card><button onclick="play(Date.now()%100000,'عادي')">▶ العب (10 أسئلة)</button>
 <button class=alt onclick="daily()">📅 تحدي اليوم ${S.day==today()?"✅":""}</button>
-<button class=alt onclick="chal()">🤝 تحدى صاحبك</button>
+<button class=alt onclick="roomsMenu()">🤝 غرف التحدي (كود الغرفة + شات)</button>
 <button class=alt onclick="enter()">🔗 عندي كود تحدي</button></div>
 <div class="card sm">لعبة مجانية 100%. مفيش دفع ولا عملات. النقاط للمتعة والترتيب بس. أفضل نتيجة: ${S.best}/10</div>`}
 const today=()=>new Date().toISOString().slice(0,10);
@@ -78,11 +78,11 @@ app.innerHTML=`<div class=card><div class=sm>${q[0]} • سؤال ${i+1}/10</div
 app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const ok=+b.dataset.k==q[3];if(ok)sc++;
 app.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.k==q[3])x.classList.add("ok")});if(!ok)b.classList.add("no");
 setTimeout(()=>{i++;show()},900)})}
-function end(){const gain=sc*10+(mode=="يومي"&&S.day!=today()?20:0);maybeInterstitial();S.pts+=gain;S.best=Math.max(S.best,sc);if(mode=="يومي")S.day=today();save();
+function end(){const gain=sc*10+(mode=="يومي"&&S.day!=today()?20:0);maybeInterstitial();if(roomCtx)roomScore(sc).catch(()=>{});S.pts+=gain;S.best=Math.max(S.best,sc);if(mode=="يومي")S.day=today();save();
 const share=code?`تحداك صاحبك! افتح اللعبة واكتب كود التحدي ${code}. أنا جبت ${sc}/10 هل تقدر تغلبني؟`:"";
 app.innerHTML=`<div class=card><div class=big>${sc>=8?"🏆":sc>=5?"👏":"💪"}</div><h2 style="text-align:center">${sc}/10</h2><p style="text-align:center">+${gain} نقطة</p>
 ${code?`<button onclick="navigator.share?navigator.share({text:'${share}'}):prompt('انسخ وابعت لصاحبك','${share}')">📤 ابعت التحدي لصاحبك</button>`:""}
-<button class=alt onclick="home()">الرئيسية</button></div>`}
+${roomCtx?`<button onclick="enterRoom(roomCtx.code)">↩ رجوع للغرفة</button>`:""}<button class=alt onclick="home()">الرئيسية</button></div>`}
 show()}
 
 // ---- Ads (AdMob). IDs come from ads.json; defaults are Google TEST ids ----
@@ -99,5 +99,50 @@ async function initAds(){
 async function maybeInterstitial(){games++;localStorage.g=games;
  if(AM&&games%3==0){try{await AM.showInterstitial();AM.prepareInterstitial({adId:ADS.interstitial,isTesting:ADS.testing})}catch(e){}}}
 initAds();
+
+// ---- Rooms (Firebase Realtime DB + anonymous auth). Nicknames only. ----
+let FB=null,roomCtx=null,roomRef=null,muted=JSON.parse(localStorage.muted||"[]");
+function loadJs(u){return new Promise((r,j)=>{const e=document.createElement("script");e.src=u;e.onload=r;e.onerror=j;document.head.appendChild(e)})}
+async function fb(){if(FB)return FB;
+ let cfg;try{cfg=await (await fetch("firebase-config.json")).json()}catch(e){}
+ if(!cfg||!cfg.apiKey)throw new Error("noconfig");
+ const v="10.12.2",b="https://www.gstatic.com/firebasejs/"+v+"/";
+ await loadJs(b+"firebase-app-compat.js");await loadJs(b+"firebase-auth-compat.js");await loadJs(b+"firebase-database-compat.js");
+ firebase.initializeApp(cfg);const u=(await firebase.auth().signInAnonymously()).user;
+ FB={db:firebase.database(),uid:u.uid};return FB}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function nick(){let n=localStorage.nick;if(!n){n=(prompt("اختار اسم مستعار (مش اسمك الحقيقي)")||"").trim().slice(0,16);if(!n)return null;localStorage.nick=n}return n}
+async function roomsMenu(){
+ app.innerHTML='<div class=card><h2>🤝 غرف التحدي</h2><button onclick="makeRoom()">➕ اعمل غرفة</button><button class=alt onclick="joinRoom()">🔑 ادخل بكود الغرفة</button><button class=alt onclick="home()">رجوع</button><div class=sm>الأسماء المستعارة بس. ممنوع مشاركة بيانات شخصية في الشات.</div></div>'}
+function code5(){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
+async function makeRoom(){const n=nick();if(!n)return;
+ try{const f=await fb();let c,ok=false;for(let i=0;i<5&&!ok;i++){c=code5();const seed=Math.floor(Math.random()*90000)+10000;
+  const r=await f.db.ref("rooms/"+c+"/seed").transaction(x=>x===null?seed:undefined);ok=r.committed}
+  if(!ok)return alert("حاول تاني");await f.db.ref("rooms/"+c+"/host").set(f.uid);enterRoom(c)}catch(e){fbErr(e)}}
+async function joinRoom(){const n=nick();if(!n)return;const c=(prompt("كود الغرفة")||"").trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return;
+ try{const f=await fb();const sn=await f.db.ref("rooms/"+c+"/seed").get();if(!sn.exists())return alert("الغرفة مش موجودة");enterRoom(c)}catch(e){fbErr(e)}}
+function fbErr(e){alert(e.message=="noconfig"?"الغرف لسه محتاجة إعداد السيرفر.":"مشكلة في الاتصال، جرب تاني")}
+async function enterRoom(c){const f=await fb();const seed=(await f.db.ref("rooms/"+c+"/seed").get()).val();
+ roomCtx={code:c,seed};roomRef=f.db.ref("rooms/"+c);
+ await roomRef.child("players/"+f.uid).update({nick:nick(),t:Date.now()});
+ app.innerHTML=`<div class=card><h2>غرفة ${c}</h2><div class=sm>ابعت الكود لأصحابك. كلكم بتلعبوا نفس الـ10 أسئلة.</div>
+ <button onclick="navigator.share?navigator.share({text:'ادخل غرفة التحدي بالكود ${c}'}):prompt('انسخ','${c}')">📤 شارك الكود</button>
+ <button onclick="play(roomCtx.seed,'غرفة')">▶ ابدأ اللعب</button></div>
+ <div class=card><b>الترتيب</b><div id=pl></div></div>
+ <div class=card><b>الشات</b><div id=ms style="height:180px;overflow:auto;margin:8px 0"></div>
+ <div style="display:flex;gap:6px"><input id=mi maxlength=200 placeholder="اكتب رسالة" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ccc"><button style="width:80px" onclick="sendMsg()">إرسال</button></div></div>
+ <button class=alt onclick="leaveRoom()">خروج من الغرفة</button>`;
+ roomRef.child("players").on("value",sn=>{const a=Object.values(sn.val()||{}).sort((x,y)=>(y.score||-1)-(x.score||-1));
+  const e=document.getElementById("pl");if(e)e.innerHTML=a.map((p,i)=>`<div class=sm>${i+1}. ${esc(p.nick)} ${p.score!=null?"— "+p.score+"/10":"(لسه)"}</div>`).join("")});
+ roomRef.child("msgs").limitToLast(50).on("value",sn=>{const e=document.getElementById("ms");if(!e)return;const m=sn.val()||{};
+  e.innerHTML=Object.entries(m).filter(([k,v])=>!muted.includes(v.uid)).map(([k,v])=>`<div class=sm><b>${esc(v.nick)}:</b> ${esc(v.text)} ${v.uid==f.uid?"":`<a href="#" onclick="muteU('${v.uid}');return false">🔇</a> <a href="#" onclick="repMsg('${k}');return false">🚩</a>`}</div>`).join("");e.scrollTop=e.scrollHeight})}
+let lastMsg=0;
+async function sendMsg(){const i=document.getElementById("mi");let t=i.value.trim().slice(0,200);if(!t||Date.now()-lastMsg<1500)return;
+ if(/https?:|www\.|\d{8,}|@/i.test(t))return alert("ممنوع روابط أو أرقام تليفون أو إيميلات في الشات");
+ lastMsg=Date.now();const f=await fb();await roomRef.child("msgs").push({uid:f.uid,nick:nick(),text:t,ts:Date.now()});i.value=""}
+function muteU(u){if(!muted.includes(u))muted.push(u);localStorage.muted=JSON.stringify(muted);alert("تم كتم اللاعب ده عندك");roomRef.child("msgs").once("value")}
+async function repMsg(k){const f=await fb();await roomRef.parent.parent.child("reports/"+roomCtx.code).push({by:f.uid,msg:k,ts:Date.now()});alert("اتبلغ عن الرسالة، شكراً")}
+async function roomScore(sc){const f=await fb();await roomRef.child("players/"+f.uid).update({score:sc,t:Date.now()})}
+function leaveRoom(){if(roomRef){roomRef.child("players").off();roomRef.child("msgs").off()}roomCtx=null;roomRef=null;home()}
 updTop();home();
 </script></body></html>
